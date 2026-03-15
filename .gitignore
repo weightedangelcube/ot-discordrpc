@@ -1,0 +1,9 @@
+# idea
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# build artifacts
+bin/
+obj/

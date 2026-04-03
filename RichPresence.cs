@@ -38,6 +38,10 @@ public class RichPresence {
             ILLobbyCreate);
         
         On.MainMenuUIController.Awake += OnMainMenu;
+
+        Hook Hook_IsFocus = new Hook(
+            typeof(PlayerFocusController).GetProperty("IsFocus")!.GetSetMethod(),
+            typeof(Hooks.IsFocus).GetMethod("On_IsFocus", BindingFlags.Public | BindingFlags.Static)!);
         
         Plugin.ManualLogger.LogInfo("Discord Game SDK initialized!");
     }
@@ -63,7 +67,8 @@ public class RichPresence {
                 break;
             case State.Focus:
                 NextPresence = new Discord.Activity {
-                    Details = "Focused"
+                    Details = "Focused",
+                    State = ""
                 };
                 break;
             case State.Pomodoro:
@@ -114,22 +119,23 @@ public class RichPresence {
         Plugin.ManualLogger.Log(ConvertLogLevel[level], message);
     }
     
-    private long DateTimeToDiscordTime(DateTime time) {
+    private static long DateTimeToDiscordTime(DateTime time) {
         return (long) Math.Floor((time.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds);
     }
     
-    private void OnMainMenu(On.MainMenuUIController.orig_Awake orig, MainMenuUIController self) {
+    private static void OnMainMenu(On.MainMenuUIController.orig_Awake orig, MainMenuUIController self) {
         Plugin.ManualLogger.LogDebug("On-hooking MainMenuUIController.Awake!");
-        UpdatePresence(State.MainMenu);
+        Instance.UpdatePresence(State.MainMenu);
         orig(self);
     }
     
-    private void ILLobbyCreate(ILContext il) {
+    private static void ILLobbyCreate(ILContext il) {
         Plugin.ManualLogger.LogDebug("IL-hooking MultiplayerManager.CreateLobby!");
         
-        if (StartTimestamp == 0) {
-            StartTimestamp = DateTimeToDiscordTime(DateTime.UtcNow);
+        if (Instance.StartTimestamp == 0) {
+            Instance.StartTimestamp = DateTimeToDiscordTime(DateTime.UtcNow);
         }
+        
         ILCursor cursor = new(il);
 
         cursor.GotoNext(MoveType.After,

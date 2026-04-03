@@ -26,6 +26,9 @@
         <Reference Include="./lib/PurrNetLobbySetup.dll">
             <Private>false</Private>
         </Reference>
+        <Reference Include="./lib/PurrNet.Runtime.dll">
+            <Private>false</Private>
+        </Reference>
         <Reference Include="./lib/MMHOOK_Assembly-CSharp.dll" />
         <Reference Include="./lib/MMHOOK_PurrNetLobbySetup.dll" />
         <Reference Include="./lib/discord_game_sdk.dll">

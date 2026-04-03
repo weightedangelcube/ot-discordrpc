@@ -17,10 +17,20 @@
     <ItemGroup>
         <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.4" />
         <PackageReference Include="MonoMod.Utils" Version="25.0.12" />
-        <Reference Include="./lib/Assembly-CSharp.dll" />
-        <Reference Include="./lib/netstandard.dll" />
+        <Reference Include="./lib/Assembly-CSharp.dll">
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="./lib/netstandard.dll">
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="./lib/PurrNetLobbySetup.dll">
+            <Private>false</Private>
+        </Reference>
         <Reference Include="./lib/MMHOOK_Assembly-CSharp.dll" />
-        <Reference Include="./lib/discord_game_sdk.dll" />
+        <Reference Include="./lib/MMHOOK_PurrNetLobbySetup.dll" />
+        <Reference Include="./lib/discord_game_sdk.dll">
+            <Private>true</Private>
+        </Reference>
         <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
         <PackageReference Include="BepInEx.Core" Version="5.*" />
         <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />

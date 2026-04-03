@@ -16,7 +16,7 @@ public class RichPresence {
     private Discord.Activity NextPresence;
     private bool ShouldUpdatePresence;
 
-    private long StartTimestamp = 0;
+    public long StartTimestamp = 0;
 
     internal void Awake() {
         Plugin.ManualLogger.LogInfo("Discord Game SDK initializing...");
@@ -35,13 +35,13 @@ public class RichPresence {
         
         ILHook OnLobbyCreate = new ILHook(
             typeof(MultiplayerManager).GetMethod("CreateLobby", BindingFlags.Public | BindingFlags.Instance)!.GetAsyncStateMachineTarget(), 
-            ILLobbyCreate);
-        
-        On.MainMenuUIController.Awake += OnMainMenu;
+            Hooks.MultiplayerManager.IL_LobbyCreate);
+
+        On.MainMenuUIController.Awake += Hooks.MainMenuUIController.On_MainMenu;
 
         Hook Hook_IsFocus = new Hook(
             typeof(PlayerFocusController).GetProperty("IsFocus")!.GetSetMethod(),
-            typeof(Hooks.IsFocus).GetMethod("On_IsFocus", BindingFlags.Public | BindingFlags.Static)!);
+            typeof(Hooks.PlayerFocusController).GetMethod("On_IsFocus", BindingFlags.Public | BindingFlags.Static)!);
         
         Plugin.ManualLogger.LogInfo("Discord Game SDK initialized!");
     }
@@ -118,31 +118,10 @@ public class RichPresence {
     private void LogHandler(Discord.LogLevel level, string message) {
         Plugin.ManualLogger.Log(ConvertLogLevel[level], message);
     }
-    
-    private static long DateTimeToDiscordTime(DateTime time) {
+
+    internal static long DateTimeToDiscordTime(DateTime time) {
         return (long) Math.Floor((time.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds);
     }
     
-    private static void OnMainMenu(On.MainMenuUIController.orig_Awake orig, MainMenuUIController self) {
-        Plugin.ManualLogger.LogDebug("On-hooking MainMenuUIController.Awake!");
-        Instance.UpdatePresence(State.MainMenu);
-        orig(self);
-    }
-    
-    private static void ILLobbyCreate(ILContext il) {
-        Plugin.ManualLogger.LogDebug("IL-hooking MultiplayerManager.CreateLobby!");
-        
-        if (Instance.StartTimestamp == 0) {
-            Instance.StartTimestamp = DateTimeToDiscordTime(DateTime.UtcNow);
-        }
-        
-        ILCursor cursor = new(il);
 
-        cursor.GotoNext(MoveType.After,
-            instr => instr.MatchCallvirt<PurrLobby.LobbyManager>("SetLobbyStarted"));
-        
-        cursor.Emit(OpCodes.Call, typeof(RichPresence).GetMethod("get_Instance"));
-        cursor.Emit(OpCodes.Ldc_I4_1);
-        cursor.Emit(OpCodes.Call, typeof(RichPresence).GetMethod("UpdatePresence"));
-    }
 }

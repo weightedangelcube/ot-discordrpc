@@ -13,22 +13,23 @@ public class PomodoroControllerHooks {
         DateTime focusTimerEnds = DateTime.Now + new TimeSpan(0, MonoSingleton<DataManager>.I.PlayerData.FocusMinute, 0);
         DateTime shortBreakEnds = DateTime.Now + new TimeSpan(0, MonoSingleton<DataManager>.I.PlayerData.ShortMinute, 0);
         DateTime longBreakEnds = DateTime.Now + new TimeSpan(0, MonoSingleton<DataManager>.I.PlayerData.LongMinute, 0);
+        var focusType = NetworkSingleton<TextChannelManager>.I.MainFocusController.FocusType.ToString();
         
         switch (type) {
             case PomodoroType.None:
-                RichPresence.Instance.UpdatePresence(RichPresence.State.Focus());
+                RichPresence.Instance.UpdatePresence(RichPresence.State.Focus(focusType));
                 orig(self, type);
                 break;
             case PomodoroType.Study:
-                RichPresence.Instance.UpdatePresence(RichPresence.State.Pomodoro(false, focusTimerEnds));
+                RichPresence.Instance.UpdatePresence(RichPresence.State.Pomodoro(false, focusTimerEnds, focusType));
                 orig(self, type);
                 break;
             case PomodoroType.Break:
-                RichPresence.Instance.UpdatePresence(RichPresence.State.Pomodoro(true, shortBreakEnds));
+                RichPresence.Instance.UpdatePresence(RichPresence.State.Pomodoro(true, shortBreakEnds, focusType));
                 orig(self, type);
                 break;
             case PomodoroType.LongBreak:
-                RichPresence.Instance.UpdatePresence(RichPresence.State.Pomodoro(true, longBreakEnds));
+                RichPresence.Instance.UpdatePresence(RichPresence.State.Pomodoro(true, longBreakEnds, focusType));
                 orig(self, type);
                 break;
         }

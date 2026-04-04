@@ -11,6 +11,8 @@ public class RichPresence {
     private Discord.Discord DiscordInstance;
     public static RichPresence Instance { get; internal set; }
     
+    // TODO: join lobby time
+    
     private Discord.Activity NextPresence;
     private bool ShouldUpdatePresence;
 
@@ -107,27 +109,27 @@ public class RichPresence {
         
         public static Discord.Activity Lobby() {
             return new() {
-                Details = "In a lobby"
+                State = "In a lobby"
             };
         }
 
-        public static Discord.Activity Focus() {
+        public static Discord.Activity Focus(string focusType) {
             return new() {
-                Details = "Focused"
+                State = "Focused: " + focusType
             };
         }
         
-        public static Discord.Activity Pomodoro(bool isBreak, DateTime endTime) {
+        public static Discord.Activity Pomodoro(bool isBreak, DateTime endTime, string focusType) {
             if (!isBreak) {
                 return new() {
-                    Details = "Focused",
-                    State = "Pomodoro timer active",
+                    State = "Focused: " + focusType,
+                    Details = "Pomodoro timer active",
                     Timestamps = { End = DateTimeToDiscordTime(endTime) }
                 };
             }
             
             return new() {
-                Details = "On a break",
+                State = "On a break",
                 Timestamps = { End = DateTimeToDiscordTime(endTime) }
             };
         }

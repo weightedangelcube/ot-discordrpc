@@ -4,11 +4,9 @@ using MonoMod.Cil;
 
 namespace DiscordRPC.Hooks;
 
-public class MultiplayerManager {
+public class MultiplayerManagerHooks {
     public static void IL_LobbyCreate(ILContext il) {
         Plugin.ManualLogger.LogDebug("IL-hooking MultiplayerManager.CreateLobby!");
-        
-        RichPresence.Instance.StartTimestamp = RichPresence.DateTimeToDiscordTime(DateTime.UtcNow);
         
         ILCursor cursor = new(il);
 
@@ -16,7 +14,7 @@ public class MultiplayerManager {
             instr => instr.MatchCallvirt<PurrLobby.LobbyManager>("SetLobbyStarted"));
         
         cursor.Emit(OpCodes.Call, typeof(RichPresence).GetMethod("get_Instance"));
-        cursor.Emit(OpCodes.Ldc_I4_1);
+        cursor.Emit(OpCodes.Call, typeof(RichPresence.State).GetMethod("Lobby"));
         cursor.Emit(OpCodes.Call, typeof(RichPresence).GetMethod("UpdatePresence"));
     }
 }

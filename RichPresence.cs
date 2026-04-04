@@ -11,12 +11,8 @@ public class RichPresence {
     private Discord.Discord DiscordInstance;
     public static RichPresence Instance { get; internal set; }
     
-    public enum State { MainMenu, Lobby, Focus, Pomodoro }
-    
     private Discord.Activity NextPresence;
     private bool ShouldUpdatePresence;
-
-    public long StartTimestamp = 0;
 
     internal void Awake() {
         Plugin.ManualLogger.LogInfo("Discord Game SDK initializing...");
@@ -35,51 +31,30 @@ public class RichPresence {
         
         ILHook OnLobbyCreate = new ILHook(
             typeof(MultiplayerManager).GetMethod("CreateLobby", BindingFlags.Public | BindingFlags.Instance)!.GetAsyncStateMachineTarget(), 
-            Hooks.MultiplayerManager.IL_LobbyCreate);
-
-        On.MainMenuUIController.Awake += Hooks.MainMenuUIController.On_MainMenu;
+            Hooks.MultiplayerManagerHooks.IL_LobbyCreate);
+        
+        On.MainMenuUIController.Awake += Hooks.MainMenuUIControllerHooks.On_MainMenu;
 
         Hook Hook_IsFocus = new Hook(
             typeof(PlayerFocusController).GetProperty("IsFocus")!.GetSetMethod(),
-            typeof(Hooks.PlayerFocusController).GetMethod("On_IsFocus", BindingFlags.Public | BindingFlags.Static)!);
+            typeof(Hooks.PlayerFocusControllerHooks).GetMethod("On_set_IsFocus", BindingFlags.Public | BindingFlags.Static)!);
+        
+        Hook Hook_PomodoroType = new Hook(
+            typeof(PomodoroController).GetProperty("PomodoroType")!.GetSetMethod(),
+            typeof(Hooks.PomodoroControllerHooks).GetMethod("On_set_PomodoroType", BindingFlags.Public | BindingFlags.Static)!);
         
         Plugin.ManualLogger.LogInfo("Discord Game SDK initialized!");
     }
-    
+
     private static readonly Dictionary<Discord.LogLevel, BepInEx.Logging.LogLevel> ConvertLogLevel = new() {
         { Discord.LogLevel.Error, BepInEx.Logging.LogLevel.Error },
-        { Discord.LogLevel.Warn, BepInEx.Logging.LogLevel.Warning},
+        { Discord.LogLevel.Warn, BepInEx.Logging.LogLevel.Warning },
         { Discord.LogLevel.Info, BepInEx.Logging.LogLevel.Info },
         { Discord.LogLevel.Debug, BepInEx.Logging.LogLevel.Debug }
     };
     
-    public void UpdatePresence(State state) {
-        switch (state) {
-            case State.MainMenu:
-                NextPresence = new Discord.Activity {
-                    Details = "In the main menu"
-                };
-                break;
-            case State.Lobby:
-                NextPresence = new Discord.Activity {
-                    Details = "In a lobby"
-                };
-                break;
-            case State.Focus:
-                NextPresence = new Discord.Activity {
-                    Details = "Focused",
-                    State = ""
-                };
-                break;
-            case State.Pomodoro:
-                NextPresence = new Discord.Activity {
-                    Details = "Pomodoro"
-                };
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(state), state, "How did this even happen?");
-        }
-        
+    public void UpdatePresence(Discord.Activity activity) {
+        NextPresence = activity;
         ShouldUpdatePresence = true;
     }
     
@@ -123,5 +98,38 @@ public class RichPresence {
         return (long) Math.Floor((time.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds);
     }
     
+    public static class State {
+        public static Discord.Activity MainMenu() {
+            return new() {
+                Details = "In the main menu"
+            };
+        }
+        
+        public static Discord.Activity Lobby() {
+            return new() {
+                Details = "In a lobby"
+            };
+        }
 
+        public static Discord.Activity Focus() {
+            return new() {
+                Details = "Focused"
+            };
+        }
+        
+        public static Discord.Activity Pomodoro(bool isBreak, DateTime endTime) {
+            if (!isBreak) {
+                return new() {
+                    Details = "Focused",
+                    State = "Pomodoro timer active",
+                    Timestamps = { End = DateTimeToDiscordTime(endTime) }
+                };
+            }
+            
+            return new() {
+                Details = "On a break",
+                Timestamps = { End = DateTimeToDiscordTime(endTime) }
+            };
+        }
+    }
 }
